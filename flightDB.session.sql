@@ -1,0 +1,4 @@
+
+-- NEW FEATURE SQL CHANGES (RUN MANUALLY)
+ALTER TABLE food_orders
+ADD COLUMN assigned_by VARCHAR(20) DEFAULT 'passenger';

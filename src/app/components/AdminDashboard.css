@@ -1,0 +1,37 @@
+/* AdminDashboard.css - Custom styles for AdminDashboard component */
+
+/* Example: Custom background color for dashboard */
+.admin-dashboard-bg {
+  background-color: #f7fafc;
+}
+
+/* Example: Custom Montserrat font for dashboard headings */
+.admin-dashboard-heading {
+  font-family: 'Montserrat', sans-serif;
+  color: #0B3D91;
+}
+
+/* Example: Custom gradient button styles */
+.admin-dashboard-gradient-btn {
+  background: linear-gradient(135deg, #00C2FF 0%, #0B3D91 100%);
+  color: #fff;
+}
+
+/* Example: Custom card styles */
+.admin-dashboard-card {
+  border-radius: 1rem;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+
+/* Example: Custom table styles */
+.admin-dashboard-table th {
+  color: #0B3D91;
+}
+
+/* Example: Custom modal styles */
+.admin-dashboard-modal {
+  border-radius: 1rem;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.12);
+}
+
+/* Add more custom styles as needed for AdminDashboard */

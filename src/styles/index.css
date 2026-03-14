@@ -1,0 +1,16 @@
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
+
+@import "leaflet/dist/leaflet.css";
+@import './fonts.css';
+@import './tailwind.css';
+@import './theme.css';
+
+/* Fix for airport autocomplete dropdowns appearing above Leaflet map */
+.leaflet-container {
+  z-index: 1 !important;
+}
+
+.leaflet-pane,
+.leaflet-control {
+  z-index: auto;
+}
