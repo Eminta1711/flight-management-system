@@ -121,6 +121,8 @@ interface Booking {
 }
 
 interface AdminHotel {
+  address: any;
+  city: any;
   id: number;
   name: string;
   rating: number;
@@ -182,13 +184,53 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
   const [flightIdSearch, setFlightIdSearch] = useState(''), [flightDropdown, setFlightDropdown] = useState<Flight[]>([]), [showDropdown, setShowDropdown] = useState(false), [selectedFlightId, setSelectedFlightId] = useState<number | null>(null), [filteredPassengers, setFilteredPassengers] = useState<Passenger[]>([]), [filteredFoodOrders, setFilteredFoodOrders] = useState<FoodOrder[]>([]), [filteredHotels, setFilteredHotels] = useState<AdminHotel[]>([]), [foodSummary, setFoodSummary] = useState<{ food_name: string, total_ordered: number }[]>([]), [activeTab, setActiveTab] = useState<'flights' | 'passengers' | 'bookings' | 'hotels' | 'food'>('flights'), [flights, setFlights] = useState<Flight[]>([]), [passengers, setPassengers] = useState<Passenger[]>([]), [bookings, setBookings] = useState<Booking[]>([]), [loading, setLoading] = useState(true), [editingPassenger, setEditingPassenger] = useState<Passenger | null>(null), [editingBooking, setEditingBooking] = useState<Booking | null>(null), [hotels, setHotels] = useState<AdminHotel[]>([]), [airportHotelMappings, setAirportHotelMappings] = useState<AirportHotelMapping[]>([]), [hotelFoodItems, setHotelFoodItems] = useState<HotelFoodItem[]>([]), [flightFoodItems, setFlightFoodItems] = useState<FlightFoodItem[]>([]), [allAirports, setAllAirports] = useState<Airport[]>([]), [editingHotel, setEditingHotel] = useState<AdminHotel | null>(null), [editingHotelFood, setEditingHotelFood] = useState<HotelFoodItem | null>(null), [editingFlightFood, setEditingFlightFood] = useState<FlightFoodItem | null>(null), [showAddHotelModal, setShowAddHotelModal] = useState(false), [showAddHotelFoodModal, setShowAddHotelFoodModal] = useState(false), [showAddFlightFoodModal, setShowAddFlightFoodModal] = useState(false), [showAssignHotelModal, setShowAssignHotelModal] = useState(false), [newHotel, setNewHotel] = useState({ name: '', rating: 4, price_per_night: 100, image_url: '', facilities: '', airport_id: 0 }), [newHotelFood, setNewHotelFood] = useState({ hotel_id: 0, name: '', description: '', category: 'Breakfast' as const, price: 0, image_url: '', is_vegetarian: false }), [newFlightFood, setNewFlightFood] = useState({ name: '', description: '', category: 'Main Course', price: 0, image_url: '', is_vegetarian: false }), [assignHotel, setAssignHotel] = useState({ airport_id: 0, hotel_id: 0 }), [foodTabView, setFoodTabView] = useState<'flight' | 'hotel'>('flight');
 
   // Compacted handlers
-  const handleFlightSearch = () => flightIdSearch && setSelectedFlightId(Number(flightIdSearch));
+  const handleFlightSearch = () => {
+    if (!flightIdSearch) return setSelectedFlightId(null);
+    // Try to match by flight number first, then by numeric id
+    const byNumber = flights.find(f => f.flight_number === flightIdSearch);
+    if (byNumber) return setSelectedFlightId(byNumber.id);
+    const asId = Number(flightIdSearch);
+    if (!Number.isNaN(asId)) {
+      const byId = flights.find(f => f.id === asId);
+      if (byId) return setSelectedFlightId(byId.id);
+    }
+    // No exact match — clear selection
+    setSelectedFlightId(null);
+  };
   useEffect(() => {
     if (!selectedFlightId) return setFilteredPassengers([]), setFilteredFoodOrders([]), setFilteredHotels([]), setFoodSummary([]);
-    axios.get(`/api/passengers?flight_id=${selectedFlightId}`).then(res => setFilteredPassengers(res.data || [])).catch(() => setFilteredPassengers([]));
-    axios.get(`/api/food-orders?flight_id=${selectedFlightId}`).then(res => setFilteredFoodOrders(res.data || [])).catch(() => setFilteredFoodOrders([]));
-    axios.get(`/api/hotels?flight_id=${selectedFlightId}`).then(res => setFilteredHotels(res.data || [])).catch(() => setFilteredHotels([]));
-    axios.get(`/api/food-summary?flight_id=${selectedFlightId}`).then(res => setFoodSummary(res.data || [])).catch(() => setFoodSummary([]));
+    // passengers
+    axios.get(`http://localhost:5000/api/passengers?flight_id=${selectedFlightId}`).then(res => {
+      const data = res.data;
+      setFilteredPassengers(Array.isArray(data) ? data : (data?.value || data?.passengers || []));
+    }).catch(() => setFilteredPassengers([]));
+    // food orders (compact)
+    axios.get(`http://localhost:5000/api/food-orders?flight_id=${selectedFlightId}`).then(res => {
+      const data = res.data;
+      setFilteredFoodOrders(Array.isArray(data) ? data : (data?.value || data?.food_orders || []));
+    }).catch(() => setFilteredFoodOrders([]));
+
+    // Fetch hotels list and hotel-summary together, then merge counts to avoid race conditions
+    const hotelsReq = axios.get(`http://localhost:5000/api/hotels?flight_id=${selectedFlightId}`);
+    const hotelSummaryReq = axios.get(`http://localhost:5000/api/flights/${selectedFlightId}/hotel-summary`);
+    Promise.all([hotelsReq, hotelSummaryReq]).then(([hotelsRes, hotelSummaryRes]) => {
+      const hotelsData = hotelsRes.data;
+      const hotelsArr = Array.isArray(hotelsData) ? hotelsData : (hotelsData?.value || hotelsData?.hotels || []);
+      const summaryData = hotelSummaryRes.data;
+      const summaryArr = Array.isArray(summaryData) ? summaryData : (summaryData?.value || summaryData?.summary || []);
+      const hotelCounts: { [key: number]: number } = {};
+      summaryArr.forEach((h: any) => { hotelCounts[h.hotel_id] = Number(h.passenger_count || 0); });
+      const merged = hotelsArr.map((h: any) => ({ ...h, passenger_count: hotelCounts[h.id] || 0 }));
+      setFilteredHotels(merged);
+    }).catch(() => setFilteredHotels([]));
+
+    // Use the flights route which aggregates passenger_food_orders for admin food summary
+    axios.get(`http://localhost:5000/api/flights/${selectedFlightId}/food-summary`).then(res => {
+      const data = res.data;
+      const arr = Array.isArray(data) ? data : (data?.value || data?.summary || []);
+      // Normalize field name to `total_ordered` expected by UI
+      setFoodSummary(arr.map((it: any) => ({ food_name: it.food_name || it.name, total_ordered: Number(it.total_quantity || it.total_ordered || 0) })));
+    }).catch(() => setFoodSummary([]));
   }, [selectedFlightId]);
   useEffect(() => { setLoading(true); Promise.all([
     axios.get('http://localhost:5000/api/flights'),
@@ -284,6 +326,27 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
   // Calculate stats
   const totalRevenue = bookings.reduce((sum, b) => sum + (b.grand_total || 0), 0);
 
+  // Derived lists: when searching, bring matching flights to top; when viewing passengers, optionally filter by searched flight
+  const displayedFlights = (() => {
+    if (!flightIdSearch) return flights;
+    const q = flightIdSearch.toLowerCase();
+    const matched = flights.filter(f => f.flight_number.toLowerCase().includes(q) || f.airline_name.toLowerCase().includes(q));
+    const others = flights.filter(f => !matched.includes(f));
+    return [...matched, ...others];
+  })();
+
+  const displayedPassengers = (() => {
+    // If a specific flight was selected use the filteredPassengers (from API) for exact data
+    if (selectedFlightId) return passengers.filter(p => p.flight_id === selectedFlightId);
+    // Otherwise, if typing a search, show passengers for flights that match the query
+    if (flightIdSearch) {
+      const q = flightIdSearch.toLowerCase();
+      const matchedIds = flights.filter(f => f.flight_number.toLowerCase().includes(q) || f.airline_name.toLowerCase().includes(q)).map(f => f.id);
+      if (matchedIds.length > 0) return passengers.filter(p => matchedIds.includes(p.flight_id));
+    }
+    return passengers;
+  })();
+
   // Delete flight
   const handleDeleteFlight = async (id: number) => {
     if (!confirm('Are you sure you want to delete this flight?')) return;
@@ -338,6 +401,28 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
   // ============================================
   // HOTEL CRUD OPERATIONS
   // ============================================
+  // Upload helper for images
+  const uploadImage = async (file: File) => {
+    try {
+      const form = new FormData();
+      form.append('image', file);
+      const res = await axios.post('http://localhost:5000/api/uploads/image', form, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+      // Ensure returned URL is absolute so the frontend can load the image
+      return res.data?.url ? `http://localhost:5000${res.data.url}` : '';
+    } catch (err) {
+      console.error('Image upload failed', err);
+      alert('Image upload failed');
+      return '';
+    }
+  };
+
+  // Convert relative upload paths to absolute backend URL so images load correctly
+  const getImageSrc = (url?: string | null) => {
+    if (!url) return '';
+    return url.startsWith('http') ? url : `http://localhost:5000${url}`;
+  };
   
   const handleAddHotel = async () => {
     if (!newHotel.name || !newHotel.rating || !newHotel.price_per_night) {
@@ -345,7 +430,15 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
       return;
     }
     try {
-      await axios.post('http://localhost:5000/api/airport-hotels', newHotel);
+      // Normalize facilities to a JSON array (API expects JSON) — accept comma-separated input
+      const payload = {
+        ...newHotel,
+        facilities: Array.isArray(newHotel.facilities)
+          ? newHotel.facilities
+          : (newHotel.facilities ? (newHotel.facilities as unknown as string).split(',').map(s => s.trim()).filter(Boolean) : null)
+      };
+
+      await axios.post('http://localhost:5000/api/airport-hotels', payload);
       // Refresh data
       const [hotelsRes, mappingsRes] = await Promise.all([
         axios.get('http://localhost:5000/api/airport-hotels/hotels'),
@@ -705,55 +798,128 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
             )}
           </div>
         </div>
-        {/* ADDED FEATURE: Flight-specific data view */}
+        {/* ADDED FEATURE: Flight-specific data view (styled) */}
         {selectedFlightId && (
-          <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4 overflow-x-auto dashboard-info-scroll" style={{ minHeight: '350px' }}>
-            {/* Left: Passenger List */}
-            <div>
-              <h3 className="text-md font-semibold mb-2">Passengers</h3>
-              <ul className="bg-white rounded shadow p-2">
-                {filteredPassengers.length > 0 ? filteredPassengers.map(p => (
-                  <li key={p.id} className="flex justify-between items-center py-1 border-b last:border-b-0">
-                    <span>{p.first_name} {p.last_name}</span>
-                    <span className="text-xs text-gray-500">{p.seat_number} ({p.seat_class})</span>
-                  </li>
-                )) : <li>No passengers found</li>}
-              </ul>
+          <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4 dashboard-info-scroll" style={{ minHeight: '320px' }}>
+            {/* Passengers Card */}
+            <div className="bg-white rounded-2xl shadow p-4 flex flex-col">
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center space-x-3">
+                  <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-100 to-blue-200 flex items-center justify-center text-blue-700">
+                    <Users className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h4 className="font-semibold text-gray-800">Passengers</h4>
+                    <div className="text-xs text-gray-500">Booked on this flight</div>
+                  </div>
+                </div>
+                <div className="inline-flex items-center px-3 py-1 rounded-full bg-blue-50 text-blue-700 font-semibold">{filteredPassengers.length}</div>
+              </div>
+              <div className="overflow-y-auto" style={{ maxHeight: 220 }}>
+                {filteredPassengers.length > 0 ? (
+                  <ul className="space-y-2">
+                    {filteredPassengers.map(p => (
+                      <li key={p.id} className="flex items-center justify-between bg-gray-50 p-3 rounded-lg shadow-sm">
+                        <div>
+                          <div className="font-medium text-gray-800">{p.first_name} {p.last_name}</div>
+                          <div className="text-xs text-gray-500">{p.email}</div>
+                        </div>
+                        <div className="text-right">
+                          <div className="inline-block text-sm px-3 py-1 rounded-full bg-amber-50 text-amber-700 font-semibold">{p.seat_number || 'N/A'}</div>
+                          <div className="text-xs text-gray-400">{p.seat_class}</div>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <div className="text-center text-gray-400 py-6">No passengers found</div>
+                )}
+              </div>
             </div>
-            {/* Middle: Hotel & Hotel Food */}
-            <div>
-              <h3 className="text-md font-semibold mb-2">Hotels</h3>
-              <ul className="bg-white rounded shadow p-2">
-                {filteredHotels.length > 0 ? filteredHotels.map(h => (
-                  <li key={h.id} className="flex justify-between items-center py-1 border-b last:border-b-0">
-                    <span>{h.name}</span>
-                    <span className="text-xs text-gray-500">{h.rating}⭐</span>
-                  </li>
-                )) : <li>No hotels found</li>}
-              </ul>
-              {/* Optional: Hotel Food Orders (fixed) */}
-              <h4 className="font-bold mt-4 mb-2">Hotel Food Orders</h4>
-              <ul className="bg-white rounded shadow p-2">
-                {filteredFoodOrders.length > 0 ? (
-                  filteredFoodOrders
-                    .filter(f => f.category && f.category.toLowerCase().includes('hotel'))
-                    .map(f => (
-                      <li key={f.id}>{f.food_name} x{f.quantity}</li>
-                    ))
-                ) : <li>No hotel food orders found</li>}
-              </ul>
+
+            {/* Hotels Card */}
+            <div className="bg-white rounded-2xl shadow p-4 flex flex-col">
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center space-x-3">
+                  <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-amber-100 to-amber-200 flex items-center justify-center text-amber-700">
+                    <Hotel className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h4 className="font-semibold text-gray-800">Hotels</h4>
+                    <div className="text-xs text-gray-500">Assigned standby hotels</div>
+                  </div>
+                </div>
+                <div className="inline-flex items-center px-3 py-1 rounded-full bg-amber-50 text-amber-700 font-semibold">{filteredHotels.length}</div>
+              </div>
+              <div className="overflow-y-auto" style={{ maxHeight: 220 }}>
+                {filteredHotels.length > 0 ? (
+                  <ul className="space-y-2">
+                    {filteredHotels.map(h => (
+                      <li key={h.id} className="flex items-center justify-between bg-gray-50 p-3 rounded-lg shadow-sm">
+                        <div>
+                          <div className="font-medium text-gray-800">{h.name}</div>
+                          <div className="text-xs text-gray-500">{h.address || h.city || ''}</div>
+                        </div>
+                        <div className="text-right">
+                          <div className="text-sm text-amber-700 font-semibold">{h.rating}⭐</div>
+                          <div className="text-xs text-gray-500">{(h as any).passenger_count ?? 0} passengers</div>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <div className="text-center text-gray-400 py-6">No hotels found</div>
+                )}
+              </div>
+
+              {/* Hotel Food Orders (compact) */}
+              <div className="mt-4">
+                <h5 className="text-sm font-semibold text-gray-700 mb-2">Hotel Food Orders</h5>
+                <div className="bg-gray-50 rounded-lg p-3">
+                  {filteredFoodOrders.length > 0 ? (
+                    <ul className="text-sm space-y-1">
+                      {filteredFoodOrders.filter(f => f.category && f.category.toLowerCase().includes('hotel')).map(f => (
+                        <li key={f.id} className="flex items-center justify-between">
+                          <span className="text-gray-700">{f.food_name}</span>
+                          <span className="text-xs text-gray-500">x{f.quantity}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <div className="text-center text-gray-400">No hotel food orders</div>
+                  )}
+                </div>
+              </div>
             </div>
-            {/* Right: Flight Food Panel with Counts */}
-            <div>
-              <h3 className="text-md font-semibold mb-2">Flight Food Panel</h3>
-              <ul className="bg-white rounded shadow p-2">
-                {foodSummary.length > 0 ? foodSummary.map(f => (
-                  <li key={f.food_name} className="flex justify-between items-center py-1 border-b last:border-b-0">
-                    <span>{f.food_name}</span>
-                    <span className="font-bold text-blue-700">{f.total_ordered}</span>
-                  </li>
-                )) : <li>No flight food orders found</li>}
-              </ul>
+
+            {/* Flight Food Panel Card */}
+            <div className="bg-white rounded-2xl shadow p-4 flex flex-col">
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center space-x-3">
+                  <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-green-100 to-green-200 flex items-center justify-center text-green-700">
+                    <Utensils className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h4 className="font-semibold text-gray-800">Flight Food</h4>
+                    <div className="text-xs text-gray-500">Demand summary (DB-driven)</div>
+                  </div>
+                </div>
+                <div className="inline-flex items-center px-3 py-1 rounded-full bg-green-50 text-green-700 font-semibold">{foodSummary.length}</div>
+              </div>
+              <div className="overflow-y-auto" style={{ maxHeight: 280 }}>
+                {foodSummary.length > 0 ? (
+                  <ul className="space-y-2">
+                    {foodSummary.map((f, i) => (
+                      <li key={i} className="flex items-center justify-between bg-gray-50 p-3 rounded-lg shadow-sm">
+                        <div className="font-medium text-gray-800">{f.food_name}</div>
+                        <div className="inline-flex items-center px-3 py-1 rounded-full bg-blue-50 text-blue-700 font-semibold">{f.total_ordered}</div>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <div className="text-center text-gray-400 py-6">No flight food orders found</div>
+                )}
+              </div>
             </div>
           </div>
         )}
@@ -1006,43 +1172,89 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
               </thead>
               <tbody className="divide-y divide-gray-200">
                 {activeTab === 'flights' &&
-                  flights.map((flight) => (
-                    <tr key={flight.id} className="hover:bg-gray-50 transition-colors">
-                      <td className="px-6 py-4 font-semibold" style={{ color: '#0B3D91' }}>{flight.flight_number}</td>
-                      <td className="px-6 py-4">{flight.start_airport} → {flight.end_airport}</td>
-                      <td className="px-6 py-4">{flight.departure_date} • {formatTime(flight.departure_time)}</td>
-                      <td className="px-6 py-4">{getTotalSeats(flight)}</td>
-                      <td className="px-6 py-4">
-                        <span
-                          className="px-3 py-1 rounded-full text-sm"
-                          style={{
-                            backgroundColor: flight.status === 'active' ? '#10B98120' : '#FFB70320',
-                            color: flight.status === 'active' ? '#10B981' : '#FFB703',
-                          }}
-                        >
-                          {flight.status === 'active' ? 'Active' : 'Inactive'}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="flex space-x-2">
-                          <button 
-                            onClick={() => handleEditFlight(flight)}
-                            className="p-2 rounded-lg hover:bg-blue-50 transition-colors"
+                  displayedFlights.map((flight) => {
+                    const bookedCount = passengers.filter(p => p.flight_id === flight.id).length;
+                    const seatsLeft = Math.max(0, getTotalSeats(flight) - bookedCount);
+                    return ([
+                      <tr key={`flight-${flight.id}`} onClick={() => setSelectedFlightId(selectedFlightId === flight.id ? null : flight.id)} className="hover:bg-gray-50 transition-colors cursor-pointer">
+                        <td className="px-6 py-4 font-semibold" style={{ color: '#0B3D91' }}>{flight.flight_number}</td>
+                        <td className="px-6 py-4">{flight.start_airport} → {flight.end_airport}</td>
+                        <td className="px-6 py-4">{flight.departure_date} • {formatTime(flight.departure_time)}</td>
+                        <td className="px-6 py-4">{seatsLeft} left • {getTotalSeats(flight)} total</td>
+                        <td className="px-6 py-4">
+                          <span
+                            className="px-3 py-1 rounded-full text-sm"
+                            style={{
+                              backgroundColor: flight.status === 'active' ? '#10B98120' : '#FFB70320',
+                              color: flight.status === 'active' ? '#10B981' : '#FFB703',
+                            }}
                           >
-                            <Edit className="w-4 h-4" style={{ color: '#00C2FF' }} />
-                          </button>
-                          <button 
-                            onClick={() => handleDeleteFlight(flight.id)}
-                            className="p-2 rounded-lg hover:bg-red-50 transition-colors"
-                          >
-                            <Trash2 className="w-4 h-4" style={{ color: '#EF4444' }} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                            {flight.status === 'active' ? 'Active' : 'Inactive'}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4">
+                          <div className="flex space-x-2">
+                            <button 
+                              onClick={(e) => { e.stopPropagation(); handleEditFlight(flight); }}
+                              className="p-2 rounded-lg hover:bg-blue-50 transition-colors"
+                            >
+                              <Edit className="w-4 h-4" style={{ color: '#00C2FF' }} />
+                            </button>
+                            <button 
+                              onClick={(e) => { e.stopPropagation(); handleDeleteFlight(flight.id); }}
+                              className="p-2 rounded-lg hover:bg-red-50 transition-colors"
+                            >
+                              <Trash2 className="w-4 h-4" style={{ color: '#EF4444' }} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>,
+                      selectedFlightId === flight.id && (
+                        <tr key={`flight-details-${flight.id}`} className="bg-gray-50">
+                          <td colSpan={6} className="px-6 py-4">
+                            <div className="grid grid-cols-2 gap-4">
+                              <div>
+                                <h4 className="font-bold text-lg">{flight.flight_number} — {flight.airline_name}</h4>
+                                <div className="text-sm text-gray-600">{flight.start_airport} → {flight.end_airport}</div>
+                                <div className="mt-2 text-sm">
+                                  <div><strong>Total seats:</strong> {getTotalSeats(flight)}</div>
+                                  <div><strong>Booked seats:</strong> {filteredPassengers.length}</div>
+                                  <div><strong>Seats left:</strong> {Math.max(0, getTotalSeats(flight) - filteredPassengers.length)}</div>
+                                </div>
+                              </div>
+                              <div>
+                                <h5 className="font-semibold">Food orders (by item)</h5>
+                                <div className="mt-2 text-sm">
+                                  {foodSummary && foodSummary.length > 0 ? (
+                                    <table className="min-w-full text-sm">
+                                      <thead>
+                                        <tr>
+                                          <th className="text-left">Item</th>
+                                          <th className="text-left">Count</th>
+                                        </tr>
+                                      </thead>
+                                      <tbody>
+                                        {foodSummary.map((fs, i) => (
+                                          <tr key={i}>
+                                            <td className="py-1">{fs.food_name}</td>
+                                            <td className="py-1">{fs.total_ordered}</td>
+                                          </tr>
+                                        ))}
+                                      </tbody>
+                                    </table>
+                                  ) : (
+                                    <div className="text-gray-400">No food orders yet</div>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                      )
+                    ]);
+                  })}
                 {activeTab === 'passengers' &&
-                  passengers.map((passenger) => (
+                  displayedPassengers.map((passenger) => (
                     <tr key={passenger.id} className="hover:bg-gray-50 transition-colors">
                       <td className="px-6 py-4 font-semibold">{passenger.first_name} {passenger.last_name}</td>
                       <td className="px-6 py-4 text-gray-600">{passenger.email}</td>
@@ -1172,7 +1384,7 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
                         <td className="px-6 py-4 font-semibold" style={{ color: '#FFB703' }}>{hotel.name}</td>
                         <td className="px-6 py-4">
                           {hotel.image_url ? (
-                            <img src={hotel.image_url} alt={hotel.name} className="w-16 h-12 object-cover rounded-lg" />
+                            <img src={getImageSrc(hotel.image_url)} alt={hotel.name} className="w-16 h-12 object-cover rounded-lg" />
                           ) : (
                             <div className="w-16 h-12 bg-gray-200 rounded-lg flex items-center justify-center">
                               <Image className="w-5 h-5 text-gray-400" />
@@ -1229,7 +1441,7 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
                       <td className="px-6 py-4 font-semibold" style={{ color: '#0B3D91' }}>{food.name}</td>
                       <td className="px-6 py-4">
                         {food.image_url ? (
-                          <img src={food.image_url} alt={food.name} className="w-16 h-12 object-cover rounded-lg" />
+                          <img src={getImageSrc(food.image_url)} alt={food.name} className="w-16 h-12 object-cover rounded-lg" />
                         ) : (
                           <div className="w-16 h-12 bg-gray-200 rounded-lg flex items-center justify-center">
                             <Image className="w-5 h-5 text-gray-400" />
@@ -1284,7 +1496,7 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
                       <td className="px-6 py-4 font-semibold" style={{ color: '#FFB703' }}>{food.name}</td>
                       <td className="px-6 py-4">
                         {food.image_url ? (
-                          <img src={food.image_url} alt={food.name} className="w-16 h-12 object-cover rounded-lg" />
+                          <img src={getImageSrc(food.image_url)} alt={food.name} className="w-16 h-12 object-cover rounded-lg" />
                         ) : (
                           <div className="w-16 h-12 bg-gray-200 rounded-lg flex items-center justify-center">
                             <Image className="w-5 h-5 text-gray-400" />
@@ -1632,13 +1844,26 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Image URL</label>
-                  <input
-                    type="text"
-                    value={newHotel.image_url}
-                    onChange={(e) => setNewHotel({ ...newHotel, image_url: e.target.value })}
-                    className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
-                    placeholder="https://example.com/hotel.jpg"
-                  />
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={newHotel.image_url}
+                      onChange={(e) => setNewHotel({ ...newHotel, image_url: e.target.value })}
+                      className="flex-1 px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+                      placeholder="https://example.com/hotel.jpg or uploaded file"
+                    />
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={async (e) => {
+                        const f = e.target.files?.[0];
+                        if (!f) return;
+                        const url = await uploadImage(f);
+                        if (url) setNewHotel({ ...newHotel, image_url: url });
+                      }}
+                      className="px-2 py-2"
+                    />
+                  </div>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Facilities</label>
@@ -1868,13 +2093,26 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Image URL</label>
-                  <input
-                    type="text"
-                    value={newFlightFood.image_url}
-                    onChange={(e) => setNewFlightFood({ ...newFlightFood, image_url: e.target.value })}
-                    className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
-                    placeholder="https://example.com/food.jpg"
-                  />
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={newFlightFood.image_url}
+                      onChange={(e) => setNewFlightFood({ ...newFlightFood, image_url: e.target.value })}
+                      className="flex-1 px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                      placeholder="https://example.com/food.jpg or uploaded file"
+                    />
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={async (e) => {
+                        const f = e.target.files?.[0];
+                        if (!f) return;
+                        const url = await uploadImage(f);
+                        if (url) setNewFlightFood({ ...newFlightFood, image_url: url });
+                      }}
+                      className="px-2 py-2"
+                    />
+                  </div>
                 </div>
                 <div className="flex items-center">
                   <input
@@ -2085,13 +2323,26 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Image URL</label>
-                  <input
-                    type="text"
-                    value={newHotelFood.image_url}
-                    onChange={(e) => setNewHotelFood({ ...newHotelFood, image_url: e.target.value })}
-                    className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
-                    placeholder="https://example.com/food.jpg"
-                  />
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={newHotelFood.image_url}
+                      onChange={(e) => setNewHotelFood({ ...newHotelFood, image_url: e.target.value })}
+                      className="flex-1 px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+                      placeholder="https://example.com/food.jpg or uploaded file"
+                    />
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={async (e) => {
+                        const f = e.target.files?.[0];
+                        if (!f) return;
+                        const url = await uploadImage(f);
+                        if (url) setNewHotelFood({ ...newHotelFood, image_url: url });
+                      }}
+                      className="px-2 py-2"
+                    />
+                  </div>
                 </div>
                 <div className="flex items-center">
                   <input

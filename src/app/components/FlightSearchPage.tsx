@@ -35,7 +35,13 @@ export function FlightSearchPage({ onNavigate }: FlightSearchPageProps) {
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    onNavigate('flight-results', { passengerCount: passengers });
+    const extractCode = (q: string) => {
+      const m = q.match(/\(([^)]+)\)/);
+      return m ? m[1] : q;
+    };
+    const fromCode = extractCode(fromQuery.trim());
+    const toCode = extractCode(toQuery.trim());
+    onNavigate('flight-results', { passengerCount: passengers, from: fromCode, to: toCode });
   };
 
   return (
@@ -53,9 +59,9 @@ export function FlightSearchPage({ onNavigate }: FlightSearchPageProps) {
               </span>
             </div>
             <div className="flex items-center space-x-6">
-              <a href="#" className="text-gray-700 hover:text-primary transition-colors">My Bookings</a>
-              <a href="#" className="text-gray-700 hover:text-primary transition-colors">Support</a>
-              <button className="flex items-center space-x-2 text-gray-700 hover:text-primary transition-colors">
+              <button onClick={() => onNavigate('my-bookings')} className="text-gray-700 hover:text-primary transition-colors">My Bookings</button>
+              <button onClick={() => onNavigate('support')} className="text-gray-700 hover:text-primary transition-colors">Support</button>
+              <button onClick={() => onNavigate('profile')} className="flex items-center space-x-2 text-gray-700 hover:text-primary transition-colors">
                 <User className="w-5 h-5" />
                 <span>Profile</span>
               </button>

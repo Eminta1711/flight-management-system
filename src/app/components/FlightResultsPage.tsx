@@ -29,10 +29,15 @@ interface Flight {
   status: string;
 }
 
-export function FlightResultsPage({ onNavigate, passengerCount = 1 }: FlightResultsPageProps) {
+interface FlightResultsPagePropsWithRoute extends FlightResultsPageProps {
+  from?: string;
+  to?: string;
+}
+
+export function FlightResultsPage({ onNavigate, passengerCount = 1, from, to }: FlightResultsPagePropsWithRoute) {
   const [flights, setFlights] = useState<Flight[]>([]);
   const [loading, setLoading] = useState(true);
-  const [priceRange, setPriceRange] = useState([0, 5000]);
+  const [priceRange, setPriceRange] = useState([0, 10000]);
   const [selectedClass, setSelectedClass] = useState<string[]>([]);
   const [selectedAirlines, setSelectedAirlines] = useState<string[]>([]);
 
@@ -41,7 +46,18 @@ export function FlightResultsPage({ onNavigate, passengerCount = 1 }: FlightResu
     const fetchFlights = async () => {
       try {
         const res = await axios.get('http://localhost:5000/api/flights');
-        setFlights(res.data);
+        const all = res.data;
+        const matchAirport = (field: string, query?: string) => {
+          if (!query) return true;
+          const q = query.toLowerCase();
+          return field.toLowerCase().includes(q) || field.toLowerCase().includes(q.replace(/\s/g, ''));
+        };
+
+        if (from && to) {
+          setFlights(Array.isArray(all) ? all.filter((f: any) => matchAirport(f.start_airport, from) && matchAirport(f.end_airport, to)) : []);
+        } else {
+          setFlights(all);
+        }
       } catch (err) {
         console.error('Error fetching flights:', err);
       } finally {
@@ -66,6 +82,34 @@ export function FlightResultsPage({ onNavigate, passengerCount = 1 }: FlightResu
   const getLowestPrice = (flight: Flight) => {
     return Math.min(flight.economy_price, flight.business_price, flight.first_class_price);
   };
+
+  // Derived filtered flights based on price range, availability, selected class and airlines
+  const filteredFlights = flights.filter((flight) => {
+    // Helper to check seats for a class
+    const classHasSeats = (classType: string) => {
+      if (classType === 'Economy') return flight.economy_seats > 0 && flight.economy_price >= priceRange[0] && flight.economy_price <= priceRange[1];
+      if (classType === 'Business') return flight.business_seats > 0 && flight.business_price >= priceRange[0] && flight.business_price <= priceRange[1];
+      if (classType === 'First Class') return flight.first_class_seats > 0 && flight.first_class_price >= priceRange[0] && flight.first_class_price <= priceRange[1];
+      return false;
+    };
+
+    // If user selected specific classes, require at least one selected class to be available and in price range
+    if (selectedClass.length > 0) {
+      const anyClassOk = selectedClass.some(cls => classHasSeats(cls));
+      if (!anyClassOk) return false;
+    } else {
+      // No class filter: require that the flight has any seats available and its lowest price falls within range
+      const anySeats = (flight.economy_seats + flight.business_seats + flight.first_class_seats) > 0;
+      const lowest = getLowestPrice(flight);
+      if (!anySeats) return false;
+      if (lowest < priceRange[0] || lowest > priceRange[1]) return false;
+    }
+
+    // Airline filter
+    if (selectedAirlines.length > 0 && !selectedAirlines.includes(flight.airline_name)) return false;
+
+    return true;
+  });
 
   const toggleClass = (classType: string) => {
     setSelectedClass(prev =>
@@ -114,7 +158,7 @@ export function FlightResultsPage({ onNavigate, passengerCount = 1 }: FlightResu
           <h1 className="text-3xl font-bold mb-2" style={{ fontFamily: 'Montserrat', color: '#0B3D91' }}>
             Available Flights
           </h1>
-          <p className="text-gray-600">{flights.length} flights found</p>
+          <p className="text-gray-600">{filteredFlights.length} flights found</p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
@@ -132,7 +176,7 @@ export function FlightResultsPage({ onNavigate, passengerCount = 1 }: FlightResu
                 <input
                   type="range"
                   min="0"
-                  max="2000"
+                  max="10000"
                   value={priceRange[1]}
                   onChange={(e) => setPriceRange([0, parseInt(e.target.value)])}
                   className="w-full h-2 rounded-lg appearance-none cursor-pointer"
@@ -195,7 +239,7 @@ export function FlightResultsPage({ onNavigate, passengerCount = 1 }: FlightResu
                 <p className="text-gray-600">No flights found. Add a flight from the admin dashboard.</p>
               </div>
             ) : (
-              flights.map((flight, index) => (
+              filteredFlights.map((flight, index) => (
                 <motion.div
                   key={flight.id}
                   initial={{ opacity: 0, y: 20 }}
@@ -263,7 +307,7 @@ export function FlightResultsPage({ onNavigate, passengerCount = 1 }: FlightResu
                       <div className="text-right">
                         <div className="text-sm text-gray-600">From</div>
                         <div className="text-3xl font-bold" style={{ fontFamily: 'Montserrat', color: '#FFB703' }}>
-                          ${getLowestPrice(flight)}
+                          ${getLowestPrice(flight).toFixed(2)}
                         </div>
                       </div>
                       <motion.button

@@ -1,16 +1,17 @@
-import React, { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import React, { useEffect, useState } from "react";
 
 interface Passenger {
   id: number;
   name: string;
   seatNumber: string;
   bookingId: number;
-  // Add other relevant fields as needed
 }
 
-const FlightPassengerDetailsPage: React.FC = () => {
-  const { flightId } = useParams<{ flightId: string }>();
+interface Props {
+  flightId: number;
+}
+
+const FlightPassengerDetailsPage: React.FC<Props> = ({ flightId }) => {
   const [passengers, setPassengers] = useState<Passenger[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -20,29 +21,45 @@ const FlightPassengerDetailsPage: React.FC = () => {
       try {
         setLoading(true);
         setError(null);
+
         const response = await fetch(`/api/flights/${flightId}/passengers`);
-        if (!response.ok) throw new Error('Failed to fetch passengers');
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch passengers");
+        }
+
         const data = await response.json();
-        setPassengers(data);
+
+        // safety check
+        setPassengers(Array.isArray(data) ? data : []);
       } catch (err: any) {
         setError(err.message);
       } finally {
         setLoading(false);
       }
     }
-    fetchPassengers();
+
+    if (flightId) {
+      fetchPassengers();
+    }
   }, [flightId]);
 
-  if (loading) return <div>Loading passenger details...</div>;
-  if (error) return <div>Error: {error}</div>;
+  if (loading) {
+    return <div>Loading passenger details...</div>;
+  }
+
+  if (error) {
+    return <div>Error: {error}</div>;
+  }
 
   return (
-    <div className="passenger-details-page">
+    <div className="passenger-details-page" style={{ padding: "20px" }}>
       <h2>Passengers for Flight {flightId}</h2>
+
       {passengers.length === 0 ? (
         <p>No passengers found for this flight.</p>
       ) : (
-        <table>
+        <table border={1} cellPadding={8} style={{ marginTop: "20px", width: "100%" }}>
           <thead>
             <tr>
               <th>ID</th>
@@ -51,6 +68,7 @@ const FlightPassengerDetailsPage: React.FC = () => {
               <th>Booking ID</th>
             </tr>
           </thead>
+
           <tbody>
             {passengers.map((p) => (
               <tr key={p.id}>

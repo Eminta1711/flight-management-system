@@ -18,11 +18,18 @@ import passengersRouter from './routes/passengers.js';
 
 const app = express();
 // ADDED: Food summary endpoint (proxy to foodOrders summary route)
+// Uploads
+import uploadsRouter from './routes/uploads.js';
+import path from 'path';
 app.get('/api/food-summary', async (req, res) => {
   // Forward to foodOrders summary route
   req.url = '/summary' + req.url.replace('/api/food-summary', '');
   return foodOrdersRouter.handle(req, res);
 });
+
+// Serve uploaded static files from both possible upload locations
+app.use('/uploads', express.static(path.join(process.cwd(), 'backend', 'uploads')));
+app.use('/uploads', express.static(path.join(process.cwd(), 'backend', 'backend', 'uploads')));
 app.use(cors());
 app.use(express.json());
 
@@ -37,6 +44,8 @@ app.use('/api/hotels', hotelsRouter);
 app.use('/api/hotel-food', hotelFoodRouter);
 app.use('/api/flight-food', flightFoodRouter);
 // ADDED FEATURE: Food Orders API
+// Uploads
+app.use('/api/uploads', uploadsRouter);
 app.use('/api/food-orders', foodOrdersRouter);
 // ADDED FEATURE: Passengers API
 app.use('/api/passengers', passengersRouter);

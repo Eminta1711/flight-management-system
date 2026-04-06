@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Plane, MapPin, Clock, Briefcase, User, Mail, Phone, ArrowLeft, ChevronRight, ChevronLeft, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+// axios removed: no admin/summary data shown in user view
 import FlightMap from './FlightMap';
 
 interface FlightData {
@@ -67,6 +68,7 @@ export function FlightDetailsPage({ onNavigate, flightData, passengerCount = 1 }
     const p = currentPassengerData;
     return p.firstName && p.lastName && p.email && p.phone;
   };
+
 
   const handleNext = () => {
     if (currentPassenger < passengerCount) {
@@ -267,6 +269,8 @@ export function FlightDetailsPage({ onNavigate, flightData, passengerCount = 1 }
             standbyAirport={flightData.standby_airport}
           />
         </motion.div>
+
+        {/* Flight Food & Hotel summaries intentionally hidden in user view */}
 
         {/* Passenger Form */}
         <motion.div

@@ -141,4 +141,50 @@ router.delete('/:id', async (req, res) => {
   }
 });
 
+// Get food summary (distinct food items and total quantity) for a flight
+router.get('/:id/food-summary', async (req, res) => {
+  const flightId = req.params.id;
+  try {
+    console.log('[flights] food-summary requested for flight:', flightId);
+    const [rows] = await pool.execute(
+      `SELECT fm.id AS food_id, fm.name AS food_name, COALESCE(SUM(pfo.quantity),0) AS total_quantity
+       FROM passenger_food_orders pfo
+       JOIN passengers p ON pfo.passenger_id = p.id
+       JOIN food_menu fm ON pfo.food_id = fm.id
+       WHERE p.flight_id = ?
+       GROUP BY fm.id, fm.name
+       ORDER BY total_quantity DESC, fm.name`
+      , [flightId]
+    );
+    console.log('[flights] food-summary rows:', rows.length);
+    res.json(rows);
+  } catch (err) {
+    console.error('Error fetching flight food summary:', err.message);
+    res.status(500).json({ success: false, message: 'Database error' });
+  }
+});
+
+// Get hotel summary (distinct hotels and passenger counts) for a flight
+router.get('/:id/hotel-summary', async (req, res) => {
+  const flightId = req.params.id;
+  try {
+    console.log('[flights] hotel-summary requested for flight:', flightId);
+    const [rows] = await pool.execute(
+      `SELECT h.id AS hotel_id, h.name AS hotel_name, COUNT(DISTINCT ph.passenger_id) AS passenger_count
+       FROM passenger_hotels ph
+       JOIN passengers p ON ph.passenger_id = p.id
+       JOIN hotels h ON ph.hotel_id = h.id
+       WHERE p.flight_id = ?
+       GROUP BY h.id, h.name
+       ORDER BY passenger_count DESC, h.name`
+      , [flightId]
+    );
+    console.log('[flights] hotel-summary rows:', rows.length);
+    res.json(rows);
+  } catch (err) {
+    console.error('Error fetching flight hotel summary:', err.message);
+    res.status(500).json({ success: false, message: 'Database error' });
+  }
+});
+
 export default router;

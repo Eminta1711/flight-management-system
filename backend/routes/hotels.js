@@ -3,22 +3,25 @@ import { pool } from '../db.js';
 
 const router = express.Router();
 
-// ADDED FEATURE: Get hotels filtered by flight_id
+// Get hotels, optionally filtered by flight_id
 router.get('/', async (req, res) => {
   const { flight_id } = req.query;
   try {
     if (flight_id) {
-      // Example: hotels assigned to airports for this flight
+      // Return hotels that have been booked by passengers on this flight
       const [rows] = await pool.execute(
-        `SELECT h.* FROM hotels h
-         JOIN flights f ON f.start_airport = h.airport_id OR f.end_airport = h.airport_id
-         WHERE f.id = ?`,
+        `SELECT DISTINCT h.*
+         FROM hotels h
+         JOIN passenger_hotels ph ON ph.hotel_id = h.id
+         JOIN passengers p ON ph.passenger_id = p.id
+         WHERE p.flight_id = ?
+         ORDER BY h.name`,
         [flight_id]
       );
       return res.json(rows);
     }
     // Default: return all hotels
-    const [rows] = await pool.execute('SELECT * FROM hotels');
+    const [rows] = await pool.execute('SELECT * FROM hotels ORDER BY name');
     res.json(rows);
   } catch (error) {
     console.error('Error fetching hotels:', error.message);

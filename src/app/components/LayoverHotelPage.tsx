@@ -36,7 +36,7 @@ const hotels: Hotel[] = [
     name: 'Heathrow Luxury Suites',
     rating: 4.8,
     price: 180,
-    image: 'https://images.unsplash.com/photo-1629140727571-9b5c6f6267b4?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxsdXh1cnklMjBob3RlbCUyMGJlZHJvb20lMjBpbnRlcmlvcnxlbnwxfHx8fDE3NzI2OTk2ODV8MA&ixlib=rb-4.1.0&q=80&w=1080',
+    image: 'http://localhost:5000/uploads/eb7551cd93224863612f7472c55d933f.jpg',
     facilities: ['Free WiFi', 'Breakfast', 'Gym', 'Pool'],
     distance: '2 km from airport',
   },
@@ -45,7 +45,7 @@ const hotels: Hotel[] = [
     name: 'Airport Plaza Hotel',
     rating: 4.5,
     price: 120,
-    image: 'https://images.unsplash.com/photo-1629140727571-9b5c6f6267b4?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxsdXh1cnklMjBob3RlbCUyMGJlZHJvb20lMjBpbnRlcmlvcnxlbnwxfHx8fDE3NzI2OTk2ODV8MA&ixlib=rb-4.1.0&q=80&w=1080',
+    image: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?ixlib=rb-4.0.3&q=80&w=1080&auto=format&fit=crop',
     facilities: ['Free WiFi', 'Restaurant', 'Parking'],
     distance: '1 km from airport',
   },
@@ -54,7 +54,7 @@ const hotels: Hotel[] = [
     name: 'London Gateway Inn',
     rating: 4.2,
     price: 95,
-    image: 'https://images.unsplash.com/photo-1629140727571-9b5c6f6267b4?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxsdXh1cnklMjBob3RlbCUyMGJlZHJvb20lMjBpbnRlcmlvcnxlbnwxfHx8fDE3NzI2OTk2ODV8MA&ixlib=rb-4.1.0&q=80&w=1080',
+    image: 'https://images.unsplash.com/photo-1558979158-65a1eaa08691?ixlib=rb-4.0.3&q=80&w=1080&auto=format&fit=crop',
     facilities: ['Free WiFi', 'Breakfast'],
     distance: '3 km from airport',
   },
@@ -63,7 +63,7 @@ const hotels: Hotel[] = [
     name: 'Premier Comfort Hotel',
     rating: 4.6,
     price: 150,
-    image: 'https://images.unsplash.com/photo-1629140727571-9b5c6f6267b4?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxsdXh1cnklMjBob3RlbCUyMGJlZHJvb20lMjBpbnRlcmlvcnxlbnwxfHx8fDE3NzI2OTk2ODV8MA&ixlib=rb-4.1.0&q=80&w=1080',
+    image: 'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?ixlib=rb-4.0.3&q=80&w=1080&auto=format&fit=crop',
     facilities: ['Free WiFi', 'Breakfast', 'Restaurant', 'Spa'],
     distance: '2.5 km from airport',
   },
@@ -115,7 +115,7 @@ const hotelFoodMenu: HotelFood[] = [
     name: 'Chocolate Lava Cake',
     description: 'Warm chocolate cake with vanilla ice cream',
     price: 12,
-    image: 'https://images.unsplash.com/photo-1736840334919-aac2d5af73e4?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxjaG9jb2xhdGUlMjBkZXNzZXJ0JTIwY2FrZXxlbnwxfHx8fDE3NzI3MDk2NTh8MA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral',
+    image: 'http://localhost:5000/uploads/Lava-Chocolate-Cakes_EXPS_TOHFM25_43967_P2_MD_01_03_3b.jpg',
     category: 'Dessert',
   },
 ];
@@ -332,7 +332,7 @@ export function LayoverHotelPage({ onNavigate, bookingData, updateBookingData }:
                       <div className="text-right">
                         <p className="text-sm text-gray-600">Per Night</p>
                         <p className="text-2xl font-bold" style={{ color: '#FFB703' }}>
-                          ${hotel.price}
+                          ${Number(hotel.price || 0).toFixed(2)}
                         </p>
                       </div>
                     </div>
@@ -478,7 +478,7 @@ export function LayoverHotelPage({ onNavigate, bookingData, updateBookingData }:
                           {currentPassenger.firstName || `Passenger ${currentPassengerIndex + 1}`} {currentPassenger.lastName || ''}
                         </h3>
                         <p className="text-sm text-gray-600">
-                          {(selectedFoodItems[currentPassenger.id] || []).length} items selected • ${calculatePassengerFoodTotal(currentPassenger.id)}
+                          {(selectedFoodItems[currentPassenger.id] || []).length} items selected • ${calculatePassengerFoodTotal(currentPassenger.id).toFixed(2)}
                         </p>
                       </div>
                     </div>
@@ -527,7 +527,7 @@ export function LayoverHotelPage({ onNavigate, bookingData, updateBookingData }:
                               </div>
                               <div className="flex items-center justify-between mt-3">
                                 <span className="text-lg font-bold" style={{ color: '#FFB703' }}>
-                                  ${food.price}
+                                  ${Number(food.price || 0).toFixed(2)}
                                 </span>
                                 <input
                                   type="checkbox"
@@ -623,7 +623,7 @@ export function LayoverHotelPage({ onNavigate, bookingData, updateBookingData }:
                             )}
                           </div>
                           <span className="font-semibold" style={{ color: '#FFB703' }}>
-                            ${calculatePassengerFoodTotal(passenger.id)}
+                            ${calculatePassengerFoodTotal(passenger.id).toFixed(2)}
                           </span>
                         </div>
                         {hasItems && (
@@ -647,8 +647,8 @@ export function LayoverHotelPage({ onNavigate, bookingData, updateBookingData }:
                 </div>
                 <div className="border-t mt-4 pt-4 flex justify-between items-center">
                   <span className="font-semibold">Food Total</span>
-                  <span className="text-xl font-bold" style={{ color: '#FFB703' }}>
-                    {skipHotelFood ? 'Skipped' : `$${calculateFoodTotal()}`}
+                    <span className="text-xl font-bold" style={{ color: '#FFB703' }}>
+                    {skipHotelFood ? 'Skipped' : `$${calculateFoodTotal().toFixed(2)}`}
                   </span>
                 </div>
               </motion.div>
@@ -669,13 +669,13 @@ export function LayoverHotelPage({ onNavigate, bookingData, updateBookingData }:
                 <div className="flex justify-between items-center pb-3 border-b border-gray-200">
                   <span className="text-gray-700">Hotel (1 night × {passengers.length} passengers)</span>
                   <span className="font-semibold">
-                    ${(hotels.find((h) => h.id === selectedHotel)?.price || 0) * passengers.length}
+                    ${(Number(hotels.find((h) => h.id === selectedHotel)?.price || 0) * passengers.length).toFixed(2)}
                   </span>
                 </div>
                 {!skipHotelFood && calculateFoodTotal() > 0 && (
                   <div className="flex justify-between items-center pb-3 border-b border-gray-200">
                     <span className="text-gray-700">Hotel Food (all passengers)</span>
-                    <span className="font-semibold">${calculateFoodTotal()}</span>
+                    <span className="font-semibold">${calculateFoodTotal().toFixed(2)}</span>
                   </div>
                 )}
                 {skipHotelFood && (
@@ -687,7 +687,7 @@ export function LayoverHotelPage({ onNavigate, bookingData, updateBookingData }:
                 <div className="flex justify-between items-center pt-2">
                   <span className="text-lg font-bold" style={{ fontFamily: 'Montserrat' }}>Total</span>
                   <span className="text-2xl font-bold" style={{ color: '#FFB703' }}>
-                    ${calculateGrandTotal()}
+                    ${calculateGrandTotal().toFixed(2)}
                   </span>
                 </div>
               </div>

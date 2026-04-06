@@ -28,7 +28,7 @@ const meals: MealItem[] = [
     name: 'Grilled Chicken',
     description: 'Tender grilled chicken with seasonal vegetables and rice',
     price: 18,
-    image: 'https://images.unsplash.com/photo-1626201853398-7cba6a8ebd7f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxhaXJsaW5lJTIwbWVhbCUyMGZvb2QlMjB0cmF5fGVufDF8fHx8MTc3MjcxMDUzNHww&ixlib=rb-4.1.0&q=80&w=1080',
+    image: 'http://localhost:5000/uploads/Grilled-Chicken-Marinade-14.jpg',
     category: 'Main Course',
   },
   {
@@ -36,7 +36,7 @@ const meals: MealItem[] = [
     name: 'Beef Tenderloin',
     description: 'Premium beef with mashed potatoes and gravy',
     price: 25,
-    image: 'https://images.unsplash.com/photo-1626201853398-7cba6a8ebd7f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxhaXJsaW5lJTIwbWVhbCUyMGZvb2QlMjB0cmF5fGVufDF8fHx8MTc3MjcxMDUzNHww&ixlib=rb-4.1.0&q=80&w=1080',
+    image: 'http://localhost:5000/uploads/wholesomeyum-Roasted-Beef-Tenderloin-Recipe-6.jpg',
     category: 'Main Course',
   },
   {
@@ -44,7 +44,7 @@ const meals: MealItem[] = [
     name: 'Salmon Fillet',
     description: 'Pan-seared salmon with asparagus and lemon butter',
     price: 22,
-    image: 'https://images.unsplash.com/photo-1626201853398-7cba6a8ebd7f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxhaXJsaW5lJTIwbWVhbCUyMGZvb2QlMjB0cmF5fGVufDF8fHx8MTc3MjcxMDUzNHww&ixlib=rb-4.1.0&q=80&w=1080',
+    image: 'http://localhost:5000/uploads/grilled_salmon-1.jpg',
     category: 'Main Course',
   },
   {
@@ -52,7 +52,7 @@ const meals: MealItem[] = [
     name: 'Vegetarian Pasta',
     description: 'Fresh pasta with tomato sauce and vegetables',
     price: 15,
-    image: 'https://images.unsplash.com/photo-1626201853398-7cba6a8ebd7f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxhaXJsaW5lJTIwbWVhbCUyMGZvb2QlMjB0cmF5fGVufDF8fHx8MTc3MjcxMDUzNHww&ixlib=rb-4.1.0&q=80&w=1080',
+    image: 'http://localhost:5000/uploads/Lemony-Basil-Creamy-Vegan-Pasta-4.jpg',
     category: 'Main Course',
   },
   {
@@ -60,7 +60,7 @@ const meals: MealItem[] = [
     name: 'Caesar Salad',
     description: 'Crisp romaine with parmesan and croutons',
     price: 10,
-    image: 'https://images.unsplash.com/photo-1626201853398-7cba6a8ebd7f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxhaXJsaW5lJTIwbWVhbCUyMGZvb2QlMjB0cmF5fGVufDF8fHx8MTc3MjcxMDUzNHww&ixlib=rb-4.1.0&q=80&w=1080',
+    image: 'http://localhost:5000/uploads/Caesar-Salad-06.jpg',
     category: 'Appetizer',
   },
   {
@@ -68,7 +68,7 @@ const meals: MealItem[] = [
     name: 'Chocolate Cake',
     description: 'Rich chocolate cake with vanilla ice cream',
     price: 8,
-    image: 'https://images.unsplash.com/photo-1626201853398-7cba6a8ebd7f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxhaXJsaW5lJTIwbWVhbCUyMGZvb2QlMjB0cmF5fGVufDF8fHx8MTc3MjcxMDUzNHww&ixlib=rb-4.1.0&q=80&w=1080',
+    image: 'http://localhost:5000/uploads/Lava-Chocolate-Cakes_EXPS_TOHFM25_43967_P2_MD_01_03_3b.jpg',
     category: 'Dessert',
   },
 ];
@@ -287,7 +287,7 @@ export function FoodSelectionPage({ onNavigate, flightData, bookingData, updateB
                             </h3>
                           </div>
                           <p className="text-xl font-bold" style={{ color: '#FFB703' }}>
-                            ${meal.price}
+                            ${Number(meal.price).toFixed(2)}
                           </p>
                         </div>
                         <p className="text-gray-600 text-sm mb-4">{meal.description}</p>
@@ -316,7 +316,7 @@ export function FoodSelectionPage({ onNavigate, flightData, bookingData, updateB
                               </motion.button>
                             </div>
                             <span className="font-semibold" style={{ color: '#0B3D91' }}>
-                              ${meal.price * currentCart[meal.id]}
+                              ${(Number(meal.price) * Number(currentCart[meal.id])).toFixed(2)}
                             </span>
                           </div>
                         ) : (
@@ -426,14 +426,14 @@ export function FoodSelectionPage({ onNavigate, flightData, bookingData, updateB
                             return (
                               <div key={mealId} className="flex justify-between text-sm">
                                 <span className="text-gray-600">{meal.name} x{quantity}</span>
-                                <span className="font-medium">${meal.price * quantity}</span>
+                                <span className="font-medium">${(Number(meal.price) * Number(quantity)).toFixed(2)}</span>
                               </div>
                             );
                           })}
                           <div className="border-t pt-2 mt-2 flex justify-between">
                             <span className="font-medium">Subtotal</span>
                             <span className="font-semibold" style={{ color: '#0B3D91' }}>
-                              ${getPassengerTotalCost(passenger.id)}
+                              ${getPassengerTotalCost(passenger.id).toFixed(2)}
                             </span>
                           </div>
                         </div>
@@ -450,7 +450,7 @@ export function FoodSelectionPage({ onNavigate, flightData, bookingData, updateB
                 <div className="flex justify-between items-center text-lg">
                   <span className="font-semibold">Grand Total</span>
                   <span className="font-bold text-2xl" style={{ color: '#FFB703' }}>
-                    ${getAllPassengersTotalCost()}
+                    ${getAllPassengersTotalCost().toFixed(2)}
                   </span>
                 </div>
                 <p className="text-xs text-gray-500 mt-1">For all {passengers.length} passengers</p>

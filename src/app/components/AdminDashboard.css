@@ -35,3 +35,71 @@
 }
 
 /* Add more custom styles as needed for AdminDashboard */
+
+/* Top navigation improvements */
+.admin-dashboard-nav {
+  background: #ffffff;
+  border-bottom: 1px solid rgba(11,61,145,0.06);
+  box-shadow: 0 2px 10px rgba(11,61,145,0.03);
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+.admin-dashboard-nav-container {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 12px 20px;
+}
+.admin-dashboard-nav-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.admin-dashboard-nav-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.admin-dashboard-logo {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #00C2FF 0%, #0B3D91 100%);
+  box-shadow: 0 6px 18px rgba(11,61,145,0.12);
+}
+.admin-dashboard-title {
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 700;
+  color: #0B3D91;
+  font-size: 1.125rem;
+}
+
+/* Logout button styled to match primary accent */
+.admin-dashboard-logout-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, rgba(11,61,145,0.06), rgba(0,194,255,0.04));
+  border: 1px solid rgba(11,61,145,0.08);
+  color: #0B3D91;
+  cursor: pointer;
+  transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
+}
+.admin-dashboard-logout-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(11,61,145,0.08);
+  background: linear-gradient(90deg, rgba(0,194,255,0.12), rgba(11,61,145,0.08));
+}
+.admin-dashboard-logout-btn svg { color: #0B3D91; }
+
+/* Smaller screens */
+@media (max-width: 640px) {
+  .admin-dashboard-nav-container { padding: 10px 12px; }
+  .admin-dashboard-title { font-size: 1rem; }
+  .admin-dashboard-logo { width: 40px; height: 40px; }
+}
