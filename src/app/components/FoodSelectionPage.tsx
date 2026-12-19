@@ -28,7 +28,7 @@ const meals: MealItem[] = [
     name: 'Grilled Chicken',
     description: 'Tender grilled chicken with seasonal vegetables and rice',
     price: 18,
-    image: 'http://localhost:5000/uploads/Grilled-Chicken-Marinade-14.jpg',
+    image: '${import.meta.env.VITE_API_URL}/uploads/Grilled-Chicken-Marinade-14.jpg',
     category: 'Main Course',
   },
   {
@@ -36,7 +36,7 @@ const meals: MealItem[] = [
     name: 'Beef Tenderloin',
     description: 'Premium beef with mashed potatoes and gravy',
     price: 25,
-    image: 'http://localhost:5000/uploads/wholesomeyum-Roasted-Beef-Tenderloin-Recipe-6.jpg',
+    image: '${import.meta.env.VITE_API_URL}/uploads/wholesomeyum-Roasted-Beef-Tenderloin-Recipe-6.jpg',
     category: 'Main Course',
   },
   {
@@ -44,7 +44,7 @@ const meals: MealItem[] = [
     name: 'Salmon Fillet',
     description: 'Pan-seared salmon with asparagus and lemon butter',
     price: 22,
-    image: 'http://localhost:5000/uploads/grilled_salmon-1.jpg',
+    image: '${import.meta.env.VITE_API_URL}/uploads/grilled_salmon-1.jpg',
     category: 'Main Course',
   },
   {
@@ -52,7 +52,7 @@ const meals: MealItem[] = [
     name: 'Vegetarian Pasta',
     description: 'Fresh pasta with tomato sauce and vegetables',
     price: 15,
-    image: 'http://localhost:5000/uploads/Lemony-Basil-Creamy-Vegan-Pasta-4.jpg',
+    image: '${import.meta.env.VITE_API_URL}/uploads/Lemony-Basil-Creamy-Vegan-Pasta-4.jpg',
     category: 'Main Course',
   },
   {
@@ -60,7 +60,7 @@ const meals: MealItem[] = [
     name: 'Caesar Salad',
     description: 'Crisp romaine with parmesan and croutons',
     price: 10,
-    image: 'http://localhost:5000/uploads/Caesar-Salad-06.jpg',
+    image: '${import.meta.env.VITE_API_URL}/uploads/Caesar-Salad-06.jpg',
     category: 'Appetizer',
   },
   {
@@ -68,7 +68,7 @@ const meals: MealItem[] = [
     name: 'Chocolate Cake',
     description: 'Rich chocolate cake with vanilla ice cream',
     price: 8,
-    image: 'http://localhost:5000/uploads/Lava-Chocolate-Cakes_EXPS_TOHFM25_43967_P2_MD_01_03_3b.jpg',
+    image: '${import.meta.env.VITE_API_URL}/uploads/Lava-Chocolate-Cakes_EXPS_TOHFM25_43967_P2_MD_01_03_3b.jpg',
     category: 'Dessert',
   },
 ];

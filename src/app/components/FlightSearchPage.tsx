@@ -18,7 +18,7 @@ export function FlightSearchPage({ onNavigate }: FlightSearchPageProps) {
   const fetchAirports = async (query: string, setSuggestions: React.Dispatch<React.SetStateAction<any[]>>) => {
     if (!query) return setSuggestions([]);
     try {
-      const res = await axios.get(`http://localhost:5000/api/airports?query=${query}`);
+      const res = await axios.get(`${import.meta.env.VITE_API_URL}/api/airports?query=${query}`);
       setSuggestions(res.data);
     } catch (err) {
       console.error(err);

@@ -51,7 +51,7 @@ export function AddFlightForm({ onNavigate }: AddFlightFormProps) {
     // Fetch airlines for dropdown
     const fetchAirlines = async () => {
       try {
-        const res = await axios.get('http://localhost:5000/api/airlines');
+        const res = await axios.get('${import.meta.env.VITE_API_URL}/api/airlines');
         setAirlines(res.data);
         if (res.data.length > 0) {
           setFormData(prev => ({ ...prev, airline_id: res.data[0].id }));
@@ -67,7 +67,7 @@ export function AddFlightForm({ onNavigate }: AddFlightFormProps) {
   const fetchAirports = async (query: string, setSuggestions: React.Dispatch<React.SetStateAction<any[]>>) => {
     if (!query) return setSuggestions([]);
     try {
-      const res = await axios.get(`http://localhost:5000/api/airports?query=${query}`);
+      const res = await axios.get(`${import.meta.env.VITE_API_URL}/api/airports?query=${query}`);
       setSuggestions(res.data);
     } catch (err) {
       console.error(err);
@@ -111,7 +111,7 @@ export function AddFlightForm({ onNavigate }: AddFlightFormProps) {
     e.preventDefault();
 
     try {
-      const res = await axios.post('http://localhost:5000/api/flights', formData);
+      const res = await axios.post('${import.meta.env.VITE_API_URL}/api/flights', formData);
       if (res.data.success) {
         alert('Flight added successfully!');
         onNavigate('admin-dashboard');

@@ -27,7 +27,7 @@ export function MyBookingsPage({ onNavigate }: MyBookingsPageProps) {
     const fetch = async () => {
       setLoading(true);
       try {
-        const res = await axios.get('http://localhost:5000/api/bookings');
+        const res = await axios.get('${import.meta.env.VITE_API_URL}/api/bookings');
         setBookings(Array.isArray(res.data) ? res.data : []);
       } catch (err) {
         console.error('Failed to load bookings', err);

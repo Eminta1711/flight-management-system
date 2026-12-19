@@ -200,19 +200,19 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
   useEffect(() => {
     if (!selectedFlightId) return setFilteredPassengers([]), setFilteredFoodOrders([]), setFilteredHotels([]), setFoodSummary([]);
     // passengers
-    axios.get(`http://localhost:5000/api/passengers?flight_id=${selectedFlightId}`).then(res => {
+    axios.get(`${import.meta.env.VITE_API_URL}/api/passengers?flight_id=${selectedFlightId}`).then(res => {
       const data = res.data;
       setFilteredPassengers(Array.isArray(data) ? data : (data?.value || data?.passengers || []));
     }).catch(() => setFilteredPassengers([]));
     // food orders (compact)
-    axios.get(`http://localhost:5000/api/food-orders?flight_id=${selectedFlightId}`).then(res => {
+    axios.get(`${import.meta.env.VITE_API_URL}/api/food-orders?flight_id=${selectedFlightId}`).then(res => {
       const data = res.data;
       setFilteredFoodOrders(Array.isArray(data) ? data : (data?.value || data?.food_orders || []));
     }).catch(() => setFilteredFoodOrders([]));
 
     // Fetch hotels list and hotel-summary together, then merge counts to avoid race conditions
-    const hotelsReq = axios.get(`http://localhost:5000/api/hotels?flight_id=${selectedFlightId}`);
-    const hotelSummaryReq = axios.get(`http://localhost:5000/api/flights/${selectedFlightId}/hotel-summary`);
+    const hotelsReq = axios.get(`${import.meta.env.VITE_API_URL}/api/hotels?flight_id=${selectedFlightId}`);
+    const hotelSummaryReq = axios.get(`${import.meta.env.VITE_API_URL}/api/flights/${selectedFlightId}/hotel-summary`);
     Promise.all([hotelsReq, hotelSummaryReq]).then(([hotelsRes, hotelSummaryRes]) => {
       const hotelsData = hotelsRes.data;
       const hotelsArr = Array.isArray(hotelsData) ? hotelsData : (hotelsData?.value || hotelsData?.hotels || []);
@@ -225,7 +225,7 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
     }).catch(() => setFilteredHotels([]));
 
     // Use the flights route which aggregates passenger_food_orders for admin food summary
-    axios.get(`http://localhost:5000/api/flights/${selectedFlightId}/food-summary`).then(res => {
+    axios.get(`${import.meta.env.VITE_API_URL}/api/flights/${selectedFlightId}/food-summary`).then(res => {
       const data = res.data;
       const arr = Array.isArray(data) ? data : (data?.value || data?.summary || []);
       // Normalize field name to `total_ordered` expected by UI
@@ -233,12 +233,12 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
     }).catch(() => setFoodSummary([]));
   }, [selectedFlightId]);
   useEffect(() => { setLoading(true); Promise.all([
-    axios.get('http://localhost:5000/api/flights'),
-    axios.get('http://localhost:5000/api/bookings/admin/passengers'),
-    axios.get('http://localhost:5000/api/bookings/admin/bookings'),
-    axios.get('http://localhost:5000/api/airport-hotels/hotels'),
-    axios.get('http://localhost:5000/api/airport-hotels'),
-    axios.get('http://localhost:5000/api/hotel-food')
+    axios.get('${import.meta.env.VITE_API_URL}/api/flights'),
+    axios.get('${import.meta.env.VITE_API_URL}/api/bookings/admin/passengers'),
+    axios.get('${import.meta.env.VITE_API_URL}/api/bookings/admin/bookings'),
+    axios.get('${import.meta.env.VITE_API_URL}/api/airport-hotels/hotels'),
+    axios.get('${import.meta.env.VITE_API_URL}/api/airport-hotels'),
+    axios.get('${import.meta.env.VITE_API_URL}/api/hotel-food')
   ]).then(([f, p, b, h, ah, hf]) => {
     setFlights(Array.isArray(f.data) ? f.data : f.data.flights || []);
     setPassengers(Array.isArray(p.data) ? p.data : p.data.passengers || []);
@@ -253,7 +253,7 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
     const filtered = flights.filter(f => f.flight_number.toLowerCase().includes(flightIdSearch.toLowerCase()) || f.airline_name.toLowerCase().includes(flightIdSearch.toLowerCase())).sort((a, b) => a.flight_number.localeCompare(b.flight_number));
     setFlightDropdown(filtered); setShowDropdown(filtered.length > 0);
   }, [flightIdSearch, flights]);
-  useEffect(() => { axios.get('http://localhost:5000/api/airports?query=a').then(res => setAllAirports(res.data)).catch(console.error); }, []);
+  useEffect(() => { axios.get('${import.meta.env.VITE_API_URL}/api/airports?query=a').then(res => setAllAirports(res.data)).catch(console.error); }, []);
 
   // ...existing code...
   // Fetch data from API
@@ -269,12 +269,12 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
           airportHotelsRes,
           hotelFoodRes
         ] = await Promise.all([
-          axios.get('http://localhost:5000/api/flights'),
-          axios.get('http://localhost:5000/api/bookings/admin/passengers'),
-          axios.get('http://localhost:5000/api/bookings/admin/bookings'),
-          axios.get('http://localhost:5000/api/airport-hotels/hotels'),
-          axios.get('http://localhost:5000/api/airport-hotels'),
-          axios.get('http://localhost:5000/api/hotel-food')
+          axios.get('${import.meta.env.VITE_API_URL}/api/flights'),
+          axios.get('${import.meta.env.VITE_API_URL}/api/bookings/admin/passengers'),
+          axios.get('${import.meta.env.VITE_API_URL}/api/bookings/admin/bookings'),
+          axios.get('${import.meta.env.VITE_API_URL}/api/airport-hotels/hotels'),
+          axios.get('${import.meta.env.VITE_API_URL}/api/airport-hotels'),
+          axios.get('${import.meta.env.VITE_API_URL}/api/hotel-food')
         ]);
         setFlights(Array.isArray(flightsRes.data) ? flightsRes.data : flightsRes.data.flights || []);
         setPassengers(Array.isArray(passengersRes.data) ? passengersRes.data : passengersRes.data.passengers || []);
@@ -314,7 +314,7 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
   useEffect(() => {
     const fetchAirports = async () => {
       try {
-        const res = await axios.get('http://localhost:5000/api/airports?query=a');
+        const res = await axios.get('${import.meta.env.VITE_API_URL}/api/airports?query=a');
         setAllAirports(res.data);
       } catch (err) {
         console.error('Error fetching airports:', err);
@@ -351,7 +351,7 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
   const handleDeleteFlight = async (id: number) => {
     if (!confirm('Are you sure you want to delete this flight?')) return;
     try {
-      const res = await axios.delete(`http://localhost:5000/api/flights/${id}`);
+      const res = await axios.delete(`${import.meta.env.VITE_API_URL}/api/flights/${id}`);
       if (res.data.success) {
         setFlights(flights.filter(f => f.id !== id));
         alert('Flight deleted successfully!');
@@ -366,11 +366,11 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
   const handleDeletePassenger = async (id: number) => {
     if (!confirm('Are you sure you want to delete this passenger? This will also update the booking.')) return;
     try {
-      const res = await axios.delete(`http://localhost:5000/api/bookings/admin/passengers/${id}`);
+      const res = await axios.delete(`${import.meta.env.VITE_API_URL}/api/bookings/admin/passengers/${id}`);
       if (res.data.success) {
         setPassengers(passengers.filter(p => p.id !== id));
         // Refresh bookings to get updated data
-        const bookingsRes = await axios.get('http://localhost:5000/api/bookings/admin/bookings');
+        const bookingsRes = await axios.get('${import.meta.env.VITE_API_URL}/api/bookings/admin/bookings');
         setBookings(bookingsRes.data);
         alert('Passenger deleted successfully!');
       }
@@ -384,11 +384,11 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
   const handleDeleteBooking = async (id: number) => {
     if (!confirm('Are you sure you want to delete this booking? All associated passengers will also be deleted.')) return;
     try {
-      const res = await axios.delete(`http://localhost:5000/api/bookings/admin/bookings/${id}`);
+      const res = await axios.delete(`${import.meta.env.VITE_API_URL}/api/bookings/admin/bookings/${id}`);
       if (res.data.success) {
         setBookings(bookings.filter(b => b.id !== id));
         // Refresh passengers
-        const passengersRes = await axios.get('http://localhost:5000/api/bookings/admin/passengers');
+        const passengersRes = await axios.get('${import.meta.env.VITE_API_URL}/api/bookings/admin/passengers');
         setPassengers(passengersRes.data);
         alert('Booking deleted successfully!');
       }
@@ -406,11 +406,11 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
     try {
       const form = new FormData();
       form.append('image', file);
-      const res = await axios.post('http://localhost:5000/api/uploads/image', form, {
+      const res = await axios.post('${import.meta.env.VITE_API_URL}/api/uploads/image', form, {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
       // Ensure returned URL is absolute so the frontend can load the image
-      return res.data?.url ? `http://localhost:5000${res.data.url}` : '';
+      return res.data?.url ? `${import.meta.env.VITE_API_URL}${res.data.url}` : '';
     } catch (err) {
       console.error('Image upload failed', err);
       alert('Image upload failed');
@@ -421,7 +421,7 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
   // Convert relative upload paths to absolute backend URL so images load correctly
   const getImageSrc = (url?: string | null) => {
     if (!url) return '';
-    return url.startsWith('http') ? url : `http://localhost:5000${url}`;
+    return url.startsWith('http') ? url : `${import.meta.env.VITE_API_URL}${url}`;
   };
   
   const handleAddHotel = async () => {
@@ -438,11 +438,11 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
           : (newHotel.facilities ? (newHotel.facilities as unknown as string).split(',').map(s => s.trim()).filter(Boolean) : null)
       };
 
-      await axios.post('http://localhost:5000/api/airport-hotels', payload);
+      await axios.post('${import.meta.env.VITE_API_URL}/api/airport-hotels', payload);
       // Refresh data
       const [hotelsRes, mappingsRes] = await Promise.all([
-        axios.get('http://localhost:5000/api/airport-hotels/hotels'),
-        axios.get('http://localhost:5000/api/airport-hotels')
+        axios.get('${import.meta.env.VITE_API_URL}/api/airport-hotels/hotels'),
+        axios.get('${import.meta.env.VITE_API_URL}/api/airport-hotels')
       ]);
       setHotels(hotelsRes.data);
       setAirportHotelMappings(mappingsRes.data);
@@ -458,8 +458,8 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
   const handleUpdateHotel = async () => {
     if (!editingHotel) return;
     try {
-      await axios.put(`http://localhost:5000/api/airport-hotels/hotel/${editingHotel.id}`, editingHotel);
-      const hotelsRes = await axios.get('http://localhost:5000/api/airport-hotels/hotels');
+      await axios.put(`${import.meta.env.VITE_API_URL}/api/airport-hotels/hotel/${editingHotel.id}`, editingHotel);
+      const hotelsRes = await axios.get('${import.meta.env.VITE_API_URL}/api/airport-hotels/hotels');
       setHotels(hotelsRes.data);
       setEditingHotel(null);
       alert('Hotel updated successfully!');
@@ -472,9 +472,9 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
   const handleDeleteHotel = async (id: number) => {
     if (!confirm('Are you sure? This will remove all airport assignments for this hotel.')) return;
     try {
-      await axios.delete(`http://localhost:5000/api/airport-hotels/hotel/${id}`);
+      await axios.delete(`${import.meta.env.VITE_API_URL}/api/airport-hotels/hotel/${id}`);
       setHotels(hotels.filter(h => h.id !== id));
-      const mappingsRes = await axios.get('http://localhost:5000/api/airport-hotels');
+      const mappingsRes = await axios.get('${import.meta.env.VITE_API_URL}/api/airport-hotels');
       setAirportHotelMappings(mappingsRes.data);
       alert('Hotel deleted successfully!');
     } catch (err) {
@@ -489,8 +489,8 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
       return;
     }
     try {
-      await axios.post('http://localhost:5000/api/airport-hotels/assign', assignHotel);
-      const mappingsRes = await axios.get('http://localhost:5000/api/airport-hotels');
+      await axios.post('${import.meta.env.VITE_API_URL}/api/airport-hotels/assign', assignHotel);
+      const mappingsRes = await axios.get('${import.meta.env.VITE_API_URL}/api/airport-hotels');
       setAirportHotelMappings(mappingsRes.data);
       setShowAssignHotelModal(false);
       setAssignHotel({ airport_id: 0, hotel_id: 0 });
@@ -504,10 +504,10 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
   const handleUnassignHotel = async (airport_id: number, hotel_id: number) => {
     if (!confirm('Remove this hotel from airport?')) return;
     try {
-      await axios.delete('http://localhost:5000/api/airport-hotels/unassign', { 
+      await axios.delete('${import.meta.env.VITE_API_URL}/api/airport-hotels/unassign', { 
         data: { airport_id, hotel_id } 
       });
-      const mappingsRes = await axios.get('http://localhost:5000/api/airport-hotels');
+      const mappingsRes = await axios.get('${import.meta.env.VITE_API_URL}/api/airport-hotels');
       setAirportHotelMappings(mappingsRes.data);
       alert('Hotel removed from airport!');
     } catch (err) {
@@ -526,8 +526,8 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
       return;
     }
     try {
-      await axios.post('http://localhost:5000/api/hotel-food', newHotelFood);
-      const res = await axios.get('http://localhost:5000/api/hotel-food');
+      await axios.post('${import.meta.env.VITE_API_URL}/api/hotel-food', newHotelFood);
+      const res = await axios.get('${import.meta.env.VITE_API_URL}/api/hotel-food');
       setHotelFoodItems(res.data);
       setShowAddHotelFoodModal(false);
       setNewHotelFood({ hotel_id: 0, name: '', description: '', category: 'Breakfast', price: 0, image_url: '', is_vegetarian: false });
@@ -541,8 +541,8 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
   const handleUpdateHotelFood = async () => {
     if (!editingHotelFood) return;
     try {
-      await axios.put(`http://localhost:5000/api/hotel-food/${editingHotelFood.id}`, editingHotelFood);
-      const res = await axios.get('http://localhost:5000/api/hotel-food');
+      await axios.put(`${import.meta.env.VITE_API_URL}/api/hotel-food/${editingHotelFood.id}`, editingHotelFood);
+      const res = await axios.get('${import.meta.env.VITE_API_URL}/api/hotel-food');
       setHotelFoodItems(res.data);
       setEditingHotelFood(null);
       alert('Hotel food updated!');
@@ -555,7 +555,7 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
   const handleDeleteHotelFood = async (id: number) => {
     if (!confirm('Delete this food item?')) return;
     try {
-      await axios.delete(`http://localhost:5000/api/hotel-food/${id}`);
+      await axios.delete(`${import.meta.env.VITE_API_URL}/api/hotel-food/${id}`);
       setHotelFoodItems(hotelFoodItems.filter(f => f.id !== id));
       alert('Food item deleted!');
     } catch (err) {
@@ -574,8 +574,8 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
       return;
     }
     try {
-      await axios.post('http://localhost:5000/api/hotel-food/flight-food', newFlightFood);
-      const res = await axios.get('http://localhost:5000/api/hotel-food/flight-food');
+      await axios.post('${import.meta.env.VITE_API_URL}/api/hotel-food/flight-food', newFlightFood);
+      const res = await axios.get('${import.meta.env.VITE_API_URL}/api/hotel-food/flight-food');
       setFlightFoodItems(res.data);
       setShowAddFlightFoodModal(false);
       setNewFlightFood({ name: '', description: '', category: 'Main Course', price: 0, image_url: '', is_vegetarian: false });
@@ -589,8 +589,8 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
   const handleUpdateFlightFood = async () => {
     if (!editingFlightFood) return;
     try {
-      await axios.put(`http://localhost:5000/api/hotel-food/flight-food/${editingFlightFood.id}`, editingFlightFood);
-      const res = await axios.get('http://localhost:5000/api/hotel-food/flight-food');
+      await axios.put(`${import.meta.env.VITE_API_URL}/api/hotel-food/flight-food/${editingFlightFood.id}`, editingFlightFood);
+      const res = await axios.get('${import.meta.env.VITE_API_URL}/api/hotel-food/flight-food');
       setFlightFoodItems(res.data);
       setEditingFlightFood(null);
       alert('Flight food updated!');
@@ -603,7 +603,7 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
   const handleDeleteFlightFood = async (id: number) => {
     if (!confirm('Delete this food item?')) return;
     try {
-      await axios.delete(`http://localhost:5000/api/hotel-food/flight-food/${id}`);
+      await axios.delete(`${import.meta.env.VITE_API_URL}/api/hotel-food/flight-food/${id}`);
       setFlightFoodItems(flightFoodItems.filter(f => f.id !== id));
       alert('Food item deleted!');
     } catch (err) {
@@ -621,7 +621,7 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
   const handleUpdatePassenger = async () => {
     if (!editingPassenger) return;
     try {
-      await axios.put(`http://localhost:5000/api/bookings/admin/passengers/${editingPassenger.id}`, {
+      await axios.put(`${import.meta.env.VITE_API_URL}/api/bookings/admin/passengers/${editingPassenger.id}`, {
         first_name: editingPassenger.first_name,
         last_name: editingPassenger.last_name,
         email: editingPassenger.email,
@@ -634,7 +634,7 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
         connecting_seat_price: editingPassenger.connecting_seat_price
       });
       // Refresh passengers
-      const passengersRes = await axios.get('http://localhost:5000/api/bookings/admin/passengers');
+      const passengersRes = await axios.get('${import.meta.env.VITE_API_URL}/api/bookings/admin/passengers');
       setPassengers(passengersRes.data);
       setEditingPassenger(null);
       alert('Passenger updated successfully!');
@@ -648,12 +648,12 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
   const handleUpdateBooking = async () => {
     if (!editingBooking) return;
     try {
-      await axios.put(`http://localhost:5000/api/bookings/admin/bookings/${editingBooking.id}`, {
+      await axios.put(`${import.meta.env.VITE_API_URL}/api/bookings/admin/bookings/${editingBooking.id}`, {
         status: editingBooking.status,
         user_email: editingBooking.user_email
       });
       // Refresh bookings
-      const bookingsRes = await axios.get('http://localhost:5000/api/bookings/admin/bookings');
+      const bookingsRes = await axios.get('${import.meta.env.VITE_API_URL}/api/bookings/admin/bookings');
       setBookings(bookingsRes.data);
       setEditingBooking(null);
       alert('Booking updated successfully!');

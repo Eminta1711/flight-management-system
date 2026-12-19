@@ -150,7 +150,7 @@ export function PaymentPage({ onNavigate, flightData, seatData, bookingData, upd
       });
 
       // Call the API to save the complete booking
-      const response = await axios.post('http://localhost:5000/api/bookings/complete', {
+      const response = await axios.post('${import.meta.env.VITE_API_URL}/api/bookings/complete', {
         flight_id: flightData?.id,
         user_email: passengers[0]?.email || '',
         passengers: passengersData,

@@ -36,7 +36,7 @@ const hotels: Hotel[] = [
     name: 'Heathrow Luxury Suites',
     rating: 4.8,
     price: 180,
-    image: 'http://localhost:5000/uploads/eb7551cd93224863612f7472c55d933f.jpg',
+    image: '${import.meta.env.VITE_API_URL}/uploads/eb7551cd93224863612f7472c55d933f.jpg',
     facilities: ['Free WiFi', 'Breakfast', 'Gym', 'Pool'],
     distance: '2 km from airport',
   },
@@ -115,7 +115,7 @@ const hotelFoodMenu: HotelFood[] = [
     name: 'Chocolate Lava Cake',
     description: 'Warm chocolate cake with vanilla ice cream',
     price: 12,
-    image: 'http://localhost:5000/uploads/Lava-Chocolate-Cakes_EXPS_TOHFM25_43967_P2_MD_01_03_3b.jpg',
+    image: '${import.meta.env.VITE_API_URL}/uploads/Lava-Chocolate-Cakes_EXPS_TOHFM25_43967_P2_MD_01_03_3b.jpg',
     category: 'Dessert',
   },
 ];

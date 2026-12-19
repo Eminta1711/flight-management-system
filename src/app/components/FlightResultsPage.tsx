@@ -45,7 +45,7 @@ export function FlightResultsPage({ onNavigate, passengerCount = 1, from, to }: 
   useEffect(() => {
     const fetchFlights = async () => {
       try {
-        const res = await axios.get('http://localhost:5000/api/flights');
+        const res = await axios.get('${import.meta.env.VITE_API_URL}/api/flights');
         const all = res.data;
         const matchAirport = (field: string, query?: string) => {
           if (!query) return true;

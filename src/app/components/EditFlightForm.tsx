@@ -52,7 +52,7 @@ export function EditFlightForm({ onNavigate, flightData }: EditFlightFormProps) 
     // Fetch airlines for dropdown
     const fetchAirlines = async () => {
       try {
-        const res = await axios.get('http://localhost:5000/api/airlines');
+        const res = await axios.get('${import.meta.env.VITE_API_URL}/api/airlines');
         setAirlines(res.data);
       } catch (err) {
         console.error('Error fetching airlines:', err);
@@ -65,7 +65,7 @@ export function EditFlightForm({ onNavigate, flightData }: EditFlightFormProps) 
   const fetchAirports = async (query: string, setSuggestions: React.Dispatch<React.SetStateAction<any[]>>) => {
     if (!query || query.length < 2) return setSuggestions([]);
     try {
-      const res = await axios.get(`http://localhost:5000/api/airports?query=${query}`);
+      const res = await axios.get(`${import.meta.env.VITE_API_URL}/api/airports?query=${query}`);
       setSuggestions(res.data);
     } catch (err) {
       console.error(err);
@@ -118,7 +118,7 @@ export function EditFlightForm({ onNavigate, flightData }: EditFlightFormProps) 
     e.preventDefault();
 
     try {
-      const res = await axios.put(`http://localhost:5000/api/flights/${flightData.id}`, formData);
+      const res = await axios.put(`${import.meta.env.VITE_API_URL}/api/flights/${flightData.id}`, formData);
       if (res.data.success) {
         alert('Flight updated successfully!');
         onNavigate('admin-dashboard');
